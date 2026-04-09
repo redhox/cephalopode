@@ -1,0 +1,35 @@
+# Monorepo .gitignore
+
+# --- Node / Frontend ---
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/*.local
+**/package-lock.json
+**/npm-debug.log*
+
+# --- Python / Backend ---
+**/__pycache__/
+**/*.py[cod]
+**/*.egg-info/
+**/.venv/
+**/venv/
+**/.pytest_cache/
+**/.ruff_cache/
+**/.coverage
+**/htmlcov/
+
+# --- Project Specific ---
+**/.env
+**/.env.production
+**/database.db
+**/database.json
+**/mail_dump/
+**/*.sqlite
+
+# --- OS / Editors ---
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo

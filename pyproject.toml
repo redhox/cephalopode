@@ -1,0 +1,35 @@
+[tool.ruff]
+# Target version
+target-version = "py312"
+ignore = ["B008"]
+line-length = 100
+
+# Lint rules
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes
+    "W",   # pycodestyle warnings
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+]
+
+
+# Exclude common directories
+exclude = [
+    ".git",
+    "**/__pycache__",
+    "**/node_modules",
+    "**/dist",
+    "**/venv",
+    "**/.venv",
+]
+
+# Path to search for Python files
+src = ["api"]
+
+[tool.pytest.ini_options]
+testpaths = ["api/tests"]
+python_files = "test_*.py"
+

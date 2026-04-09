@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: musique-config
+  labels:
+    app: musique
+data:
+  DATABASE_TYPE: "postgres"
+  PGHOST: "musique-db-service"
+  PGPORT: "5432"
+  PGDATABASE: "musique"
+  PGUSER: "postgres"
+  BUCKET_NAME: "musique"
+  AWS_ENDPOINT_URL: "https://your-s3-endpoint.com"
+  BUCKET_HOST: "https://your-public-bucket-url.com/"
+  SMTP_HOST: "mailserver"
+  SMTP_PORT: "1025"
+  ALGORITHM: "HS256"
+  TOKEN_EXP_SECONDS: "86400"
+  URL_EXPIRATION: "3600"

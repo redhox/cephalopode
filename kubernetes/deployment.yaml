@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: musique-app
+  labels:
+    app: musique
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: musique
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: musique
+    spec:
+      containers:
+      - name: backend
+        image: your-registry.com/musique:latest  # Change to your image tag
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8000
+        
+        # Resource limits for scalability
+        resources:
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+          requests:
+            cpu: "200m"
+            memory: "256Mi"
+            
+        # Liveness & Readiness Probes
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 15
+          periodSeconds: 20
+          
+        # Environment configuration
+        envFrom:
+        - configMapRef:
+            name: musique-config
+        - secretRef:
+            name: musique-secrets
+            
+        # Optional: EmptyDir for local mail dump (non-persistent between restarts)
+        # In production, use SMTP to avoid storage issues.
+        volumeMounts:
+        - name: mail-dump
+          mountPath: /app/mail_dump
+      
+      volumes:
+      - name: mail-dump
+        emptyDir: {}
