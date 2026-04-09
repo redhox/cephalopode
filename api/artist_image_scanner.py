@@ -12,7 +12,7 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 
 DISCOGS_TOKEN = os.environ.get("DISCOGS_TOKEN")
-DISCOGS_USER_AGENT = os.environ.get("DISCOGS_USER_AGENT", "OwnSoundArtistScanner/1.0")
+DISCOGS_USER_AGENT = os.environ.get("DISCOGS_USER_AGENT", "CephalopodeArtistScanner/1.0")
 ARTIST_PATH_PREFIX = "public/artists/"
 
 

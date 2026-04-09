@@ -40,7 +40,7 @@ export default function AppSidebar({ setView, className }: { setView: (v: any) =
           <div className="bg-primary rounded-lg p-2">
             <Radio className="w-6 h-6 text-primary-foreground" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">OwnSound</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Cephalopode</h1>
         </div>
       </SidebarHeader>
 

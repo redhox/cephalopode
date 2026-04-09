@@ -1757,7 +1757,7 @@ def forgot_password(payload: ForgotPasswordPayload):
     repo.set_reset_token(payload.email, token, expiry)
 
     reset_url = f"http://localhost:5173/?reset_token={token}"
-    subject = "Réinitialisation de votre mot de passe OwnSound"
+    subject = "Réinitialisation de votre mot de passe Cephalopode"
     body = (
         f"Bonjour {user['username']},\n\n"
         "Pour réinitialiser votre mot de passe,"

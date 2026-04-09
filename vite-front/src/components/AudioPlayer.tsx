@@ -176,7 +176,7 @@ const AudioPlayer = forwardRef<AudioPlayerHandle>(({ }, ref) => {
       });
       document.title = `${track.title} - ${track.artistName}`;
     } else if (!track) {
-      document.title = "Music Player";
+      document.title = "Cephalopode";
     }
   }, [track]);
 

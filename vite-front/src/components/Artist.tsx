@@ -226,7 +226,7 @@ export default function ArtistView({ artistId }: { artistId: number }) {
             <h3 className="text-3xl font-black tracking-tight">À propos</h3>
             <div className="bg-card/50 backdrop-blur-sm p-8 rounded-3xl border border-border/40 max-w-4xl shadow-sm">
                <p className="text-muted-foreground leading-relaxed italic text-lg">
-                  Explorez le catalogue complet de {artist.name} sur OwnSound.
+                  Explorez le catalogue complet de {artist.name} sur Cephalopode.
                </p>
             </div>
          </div>
