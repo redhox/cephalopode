@@ -1,0 +1,91 @@
+services:
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: musique
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  minio:
+    image: minio/minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - miniodata:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Service to create the initial bucket in MinIO
+  createbuckets:
+    image: minio/mc
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      /usr/bin/mc alias set myminio http://minio:9000 minioadmin minioadmin;
+      /usr/bin/mc mb myminio/musique || true;
+      /usr/bin/mc anonymous set public myminio/musique;
+      exit 0;
+      "
+
+  mailserver:
+    image: maildev/maildev
+    restart: unless-stopped
+    ports:
+      - "1080:1080"
+      - "1025:1025"
+
+  backend:
+    build: 
+      context: ./api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_TYPE=postgres
+      - PGHOST=db
+      - PGPORT=5432
+      - PGDATABASE=musique
+      - PGUSER=postgres
+      - PGPASSWORD=password
+      - SECRET_KEY=default_secret_key_for_testing
+      - ALGORITHM=HS256
+      - TOKEN_EXP_SECONDS=86400
+      - SMTP_HOST=mailserver
+      - SMTP_PORT=1025
+      - BUCKET_NAME=musique
+      - AWS_ENDPOINT_URL=http://minio:9000/musique
+      - AWS_ACCESS_KEY_ID=minioadmin
+      - AWS_SECRET_ACCESS_KEY=minioadmin
+    depends_on:
+      - db
+      - minio
+      - mailserver
+
+  frontend:
+    build:
+      context: ./vite-front
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  miniodata:

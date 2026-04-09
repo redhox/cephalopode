@@ -2,6 +2,7 @@
 import json
 import logging
 import uuid
+from datetime import datetime
 
 from passlib.context import CryptContext
 from psycopg2 import extras, pool
@@ -41,9 +42,17 @@ class PostgresRepository(BaseRepository):
                     email TEXT,
                     role TEXT DEFAULT 'user',
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    top_genres JSONB DEFAULT '[]'
+                    top_genres JSONB DEFAULT '[]',
+                    reset_token TEXT,
+                    reset_token_expiry TIMESTAMP
                 );
+                """)
 
+                # Ensure new columns exist for existing databases
+                cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_token TEXT;")
+                cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_token_expiry TIMESTAMP;")
+
+                cur.execute("""
                 CREATE TABLE IF NOT EXISTS libraries (
                     id SERIAL PRIMARY KEY,
                     name TEXT NOT NULL,
@@ -1246,5 +1255,81 @@ class PostgresRepository(BaseRepository):
 
                 conn.commit()
                 cur.execute("SET synchronous_commit TO ON")
+        finally:
+            self._put_conn(conn)
+
+    def get_user_by_email(self, email: str):
+        conn = self._get_conn()
+        try:
+            with conn.cursor(cursor_factory=extras.RealDictCursor) as cur:
+                cur.execute("SELECT id FROM users WHERE email = %s", (email,))
+                user = cur.fetchone()
+                if user:
+                    return self.get_user_by_id(user["id"])
+                return None
+        finally:
+            self._put_conn(conn)
+
+    def set_reset_token(self, email: str, token: str, expiry):
+        conn = self._get_conn()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE users SET reset_token = %s, reset_token_expiry = %s WHERE email = %s",
+                    (token, expiry, email),
+                )
+                conn.commit()
+                return cur.rowcount > 0
+        finally:
+            self._put_conn(conn)
+
+    def get_user_by_reset_token(self, token: str):
+        conn = self._get_conn()
+        try:
+            with conn.cursor(cursor_factory=extras.RealDictCursor) as cur:
+                cur.execute(
+                    "SELECT id, reset_token_expiry FROM users WHERE reset_token = %s",
+                    (token,),
+                )
+                user = cur.fetchone()
+                if user and user["reset_token_expiry"] > datetime.utcnow():
+                    return self.get_user_by_id(user["id"])
+                return None
+        finally:
+            self._put_conn(conn)
+
+    def update_password_with_token(self, token: str, hashed_password: str):
+        conn = self._get_conn()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id, reset_token_expiry FROM users WHERE reset_token = %s",
+                    (token,),
+                )
+                user = cur.fetchone()
+                if user and user[1] > datetime.utcnow():
+                    cur.execute(
+                        "UPDATE users SET password = %s, reset_token = NULL, reset_token_expiry = NULL WHERE id = %s",
+                        (hashed_password, user[0]),
+                    )
+                    conn.commit()
+                    return True
+                return False
+        finally:
+            self._put_conn(conn)
+
+    def get_all_active_reset_tokens(self) -> list[dict]:
+        conn = self._get_conn()
+        try:
+            with conn.cursor(cursor_factory=extras.RealDictCursor) as cur:
+                cur.execute(
+                    "SELECT username, email, reset_token as token, reset_token_expiry as expiry FROM users WHERE reset_token IS NOT NULL AND reset_token_expiry > %s",
+                    (datetime.utcnow(),),
+                )
+                rows = cur.fetchall()
+                for r in rows:
+                    if r["expiry"]:
+                        r["expiry"] = r["expiry"].isoformat()
+                return [dict(r) for r in rows]
         finally:
             self._put_conn(conn)
