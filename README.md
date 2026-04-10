@@ -1,178 +1,123 @@
-Parfait ! Voici une version **complètement réécrite et épurée du README**, sans aucune mention de S3, et structurée de façon claire et lisible pour un projet Cephalopode axé sur la gestion musicale :
+# 🐙 Cephalopode
+
+Cephalopode est une plateforme moderne de streaming et de gestion de bibliothèque musicale. Elle permet d'organiser vos artistes, albums et morceaux, de créer des playlists et de diffuser votre musique directement depuis votre navigateur.
+
+L'application s'appuie sur une architecture performante :
+- **Backend** : FastAPI (Python) avec support PostgreSQL ou SQLite.
+- **Frontend** : React (TypeScript) avec Vite et Tailwind CSS.
+- **Stockage** : Compatible S3 (AWS, MinIO, etc.) pour vos fichiers audio.
 
 ---
 
-# Cephalopode - README
+## 🚀 Installation Rapide
 
-**Cephalopode** is a music management application that allows you to organize, browse, and stream your music library. It provides a backend API for managing metadata and a frontend interface for user interaction.
+### 1. Avec Docker Compose (Recommandé)
 
----
+C'est la méthode la plus simple pour lancer tout l'écosystème (Base de données, Stockage MinIO, Serveur Mail de test, Backend et Frontend).
 
-## Features
-
-* Scan and manage music metadata (artists, albums, tracks).
-* User authentication and role-based access.
-* API for managing preferences, playlists, and library organization.
-* Docker and Kubernetes ready for easy deployment.
-
----
-
-## Prerequisites
-
-* **Docker** – for running containers.
-* **Docker Compose** – for multi-container orchestration.
-* **kubectl** – for deploying on Kubernetes.
-* **PostgreSQL** – backend database.
+1. Clonez le dépôt.
+2. Lancez la commande suivante à la racine :
+   ```bash
+   docker-compose up --build
+   ```
+3. Accédez à l'application :
+   - **Frontend** : [http://localhost:5173](http://localhost:5173)
+   - **Backend API** : [http://localhost:8000](http://localhost:8000)
+   - **Interface MinIO** : [http://localhost:9001](http://localhost:9001)
+   - **MailDev (Tests emails)** : [http://localhost:1080](http://localhost:1080)
 
 ---
 
-## Installation
+### 2. Avec Docker Run (Installation manuelle par conteneur)
 
-Cephalopode can be deployed via **Docker**, **Docker Compose**, or **Kubernetes**.
+Si vous souhaitez lancer les services séparément, vous pouvez utiliser `docker run`. 
 
-### 1. Docker Run
+**Note** : Assurez-vous d'avoir une base de données PostgreSQL accessible.
 
-Quickly run a single-container deployment:
-
-```bash
-docker pull ghcr.io/your-org/cephalopode:latest
-```
-
-Run the container:
-
+#### Lancer le Backend :
 ```bash
 docker run -d \
-  --name cephalopode \
+  --name cephalopode-api \
   -p 8000:8000 \
-  -e POSTGRES_DB="your_db_name" \
-  -e POSTGRES_USER="your_db_user" \
-  -e POSTGRES_PASSWORD="your_db_password" \
-  -e POSTGRES_HOST="your_db_host" \
-  -e SECRET_KEY="your_jwt_secret_key" \
-  -e TOKEN_EXP_SECONDS="3600" \
-  ghcr.io/your-org/cephalopode:latest
+  -e DATABASE_TYPE=postgres \
+  -e PGHOST=votre_hote_db \
+  -e PGPASSWORD=votre_password \
+  -e SECRET_KEY=votre_cle_secrete \
+  votre-image-backend
 ```
 
-* Replace placeholders with your actual database and JWT settings.
-* Backend runs on port `8000`.
-
----
-
-### 2. Docker Compose
-
-Recommended for local development and multi-container setups.
-
-**docker-compose.yml**
-
-```yaml
-version: '3.8'
-
-services:
-  backend:
-    image: ghcr.io/your-org/cephalopode-backend:latest
-    container_name: cephalopode-backend
-    ports:
-      - "8000:8000"
-    environment:
-      - POSTGRES_DB=${POSTGRES_DB:-cephalopode_db}
-      - POSTGRES_USER=${POSTGRES_USER:-postgres}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
-      - POSTGRES_HOST=${POSTGRES_HOST:-db}
-      - SECRET_KEY=${SECRET_KEY:-your-super-secret-key}
-      - TOKEN_EXP_SECONDS=${TOKEN_EXP_SECONDS:-3600}
-      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:5432/${POSTGRES_DB}
-    depends_on:
-      - db
-
-  frontend:
-    image: ghcr.io/your-org/cephalopode-frontend:latest
-    container_name: cephalopode-frontend
-    ports:
-      - "5173:80"
-    environment:
-      - API_URL=http://localhost:8000/api
-    depends_on:
-      - backend
-
-  db:
-    image: postgres:15-alpine
-    container_name: cephalopode-db
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-cephalopode_db}
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-
-volumes:
-  postgres_data:
-```
-
-**.env**
-
-```env
-POSTGRES_DB=cephalopode_db
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=your_strong_password
-POSTGRES_HOST=db
-SECRET_KEY=your_super_secret_key_for_jwt
-TOKEN_EXP_SECONDS=3600
-```
-
-Start the services:
-
+#### Lancer le Frontend :
 ```bash
-docker compose up -d
+docker run -d \
+  --name cephalopode-ui \
+  -p 5173:5173 \
+  -e VITE_API_URL=http://localhost:8000 \
+  votre-image-frontend
 ```
 
 ---
 
-### 3. Kubernetes
+### 3. Avec Kubernetes
 
-For production or scalable deployments:
+Les manifests de déploiement sont disponibles dans le dossier `/kubernetes`.
 
-1. **Build and push Docker images** for backend and frontend to a container registry.
-2. **Create Secrets** for database credentials and JWT keys.
-3. **Create ConfigMaps** for non-sensitive configurations (like token expiration).
-4. **Deploy PostgreSQL**, backend, and frontend.
-5. **Expose services** via ClusterIP, NodePort, or LoadBalancer depending on your setup.
+1. **Configurer les secrets et la configmap** :
+   ```bash
+   kubectl apply -f kubernetes/secret.yaml
+   kubectl apply -f kubernetes/configmap.yaml
+   ```
 
-Use `kubectl apply -f <manifest>.yaml` for each resource.
+2. **Déployer les services et les pods** :
+   ```bash
+   kubectl apply -f kubernetes/deployment.yaml
+   kubectl apply -f kubernetes/service.yaml
+   ```
 
----
-
-## Configuration
-
-All configuration is environment-variable driven.
-
-* **Database:** `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`
-* **JWT:** `SECRET_KEY`, `TOKEN_EXP_SECONDS`
-
----
-
-## Usage
-
-* Frontend default URL (Docker Compose/local): `http://localhost:5173`
-* Backend API URL: `http://localhost:8000/api`
-
-Once deployed, you can access Cephalopode through your browser to manage and play your music library.
+3. Vérifiez le statut :
+   ```bash
+   kubectl get pods
+   ```
 
 ---
 
-## Contributing
+## ⚙️ Configuration (Variables d'environnement)
 
-(Optional: add guidelines for contributing, pull requests, and code standards.)
+Le backend utilise les variables suivantes (configurables via `.env` ou variables système) :
+
+| Variable | Description | Par défaut |
+| :--- | :--- | :--- |
+| `DATABASE_TYPE` | `sqlite` ou `postgres` | `sqlite` |
+| `SECRET_KEY` | Clé pour la génération des tokens JWT | - |
+| `TOKEN_EXP_SECONDS` | Durée de validité du token (en sec) | `86400` |
+| `PGHOST` | Hôte PostgreSQL | `db` |
+| `SMTP_HOST` | Serveur SMTP pour les emails | `mailserver` |
 
 ---
 
-## License
+## 🧪 Développement et Tests
 
-(Optional: specify the project's license.)
+### Backend
+```bash
+cd api
+pip install -r requirements.txt
+pytest
+```
+
+### Frontend
+```bash
+cd vite-front
+npm install
+npm run dev
+```
 
 ---
 
-Si vous voulez, je peux maintenant faire une **version ultra courte et moderne** qui tient en une page avec juste l’essentiel pour lancer le projet, prête pour GitHub.
+## 🛠️ Maintenance
 
-Voulez-vous que je fasse ça ?
+Pour réinitialiser la base de données SQLite locale :
+```bash
+rm api/database.db
+# Relancez l'API pour recréer une base propre
+```
+
+L'utilisateur par défaut lors de l'initialisation est **admin** avec le mot de passe **admin**.

@@ -15,7 +15,13 @@ from repositories.sqlite_repo import SqliteRepository
 
 @pytest.fixture(scope="session")
 def test_db_url():
-    return "sqlite:///:memory:"
+    import tempfile
+    fd, path = tempfile.mkstemp()
+    os.close(fd)
+    url = f"sqlite:///{path}"
+    yield url
+    if os.path.exists(path):
+        os.remove(path)
 
 
 @pytest.fixture(scope="session")
@@ -39,10 +45,16 @@ def client(test_repo, test_bucket, monkeypatch_session):
     repositories.repo = test_repo
     repositories.bucketS3 = test_bucket
 
+    # Set environment variables for auth
+    os.environ["SECRET_KEY"] = "test_secret"
+    os.environ["TOKEN_EXP_SECONDS"] = "3600"
+
     import main
+    import auth
 
     main.repo = test_repo
     main.bucketS3 = test_bucket
+    auth.repo = test_repo
 
     # Mock boto3 to avoid real S3 calls
     main.boto3 = MagicMock()
@@ -73,5 +85,5 @@ def auth_headers(client):
     # Use default admin created by repo initialization
     login_data = {"username": "admin", "password": "admin"}
     response = client.post("/login", json=login_data)
-    token = response.json()["access_token"]
+    token = response.json()["token"]
     return {"Authorization": f"Bearer {token}"}

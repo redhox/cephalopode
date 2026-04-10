@@ -39,11 +39,6 @@ import { Separator } from "@/components/ui/separator";
 export default function App() {
   const { user, token, logout } = useAuth()
   
-  if (!user || !token) {
-    logout()
-    return null
-  }
-
   const [search, setSearch] = useState("");
   const audioRef = useRef<AudioPlayerHandle>(null);
 
@@ -83,6 +78,11 @@ export default function App() {
       setView("playlistsView");
     });
   }, []);
+
+  if (!user || !token) {
+    logout()
+    return null
+  }
 
   return (
     <ThemeProvider storageKey="data-theme" defaultTheme="dark">

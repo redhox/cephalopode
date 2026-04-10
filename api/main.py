@@ -1687,7 +1687,7 @@ def search(payload: SearchPayload, user=Depends(verify_token)):
 class LikeUpdate(BaseModel):
     id: int
     like: bool
-    type: Literal["track", "album", "artist"]
+    type: Literal["track", "album", "artist", "playlist"]
 
 
 @app.post("/updateLike")

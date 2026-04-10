@@ -32,6 +32,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   })
 
+  function logout() {
+    localStorage.removeItem("token")
+    localStorage.removeItem("user")
+    setToken(null)
+    setUser(null)
+  }
+
   // Synchronisation au montage
   useEffect(() => {
     const savedToken = localStorage.getItem("token")
@@ -48,14 +55,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(user)
   }
 
-  function logout() {
-    localStorage.removeItem("token")
-    localStorage.removeItem("user")
-    setToken(null)
-    setUser(null)
-  }
-
-  globalGetToken = () => token
+  useEffect(() => {
+    globalGetToken = () => token
+  }, [token])
 
   return (
     <AuthContext.Provider value={{ token, user, login, logout }}>
